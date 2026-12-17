@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} study session{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 560px;">
+  <h3 class="fw-bold text-center mb-4">{{ 'Edit study session' if editing else 'Add study session' }}</h3>
+
+  <div class="panel">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label" for="subject_id">Subject</label>
+        <select class="form-select" id="subject_id" name="subject_id" required>
+          <option value="">Choose subject…</option>
+          {% for v, l in subjects %}
+            <option value="{{ v }}" {{ 'selected' if form.subject_id == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-4">
+          <label class="form-label" for="study_date">Date</label>
+          <input class="form-control" type="date" id="study_date" name="study_date" value="{{ form.study_date }}" required>
+        </div>
+        <div class="col-6 col-sm-4">
+          <label class="form-label" for="start_time">Start</label>
+          <input class="form-control" type="time" id="start_time" name="start_time" value="{{ form.start_time }}" required>
+        </div>
+        <div class="col-6 col-sm-4">
+          <label class="form-label" for="end_time">End</label>
+          <input class="form-control" type="time" id="end_time" name="end_time" value="{{ form.end_time }}" required>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="description">What will you study? (optional)</label>
+        <input class="form-control" id="description" name="description" maxlength="300" value="{{ form.description or '' }}">
+      </div>
+
+      {% if not editing %}
+      <!-- Repeat -->
+      <div class="border rounded p-3 mb-3">
+        <label class="form-label fw-semibold" for="repeat">🔁 Repeat</label>
+        <select class="form-select mb-2" id="repeat" name="repeat">
+          <option value="none"   {{ 'selected' if not form.repeat or form.repeat == 'none' }}>Does not repeat</option>
+          <option value="daily"  {{ 'selected' if form.repeat == 'daily' }}>Every day</option>
+          <option value="weekly" {{ 'selected' if form.repeat == 'weekly' }}>Every week on…</option>
+        </select>
+        <div id="repeat-options" class="d-none">
+          <div id="weekday-row" class="mb-2 d-none">
+            {% for n in range(7) %}
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" name="weekdays" id="wd{{ n }}" value="{{ n }}"
+                       {{ 'checked' if n in (form.weekdays or []) }}>
+                <label class="form-check-label" for="wd{{ n }}">{{ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][n] }}</label>
+              </div>
+            {% endfor %}
+            <div class="form-text">Nothing ticked = the weekday of the first date.</div>
+          </div>
+          <label class="form-label" for="repeat_until">Repeat until</label>
+          <input class="form-control" type="date" id="repeat_until" name="repeat_until" value="{{ form.repeat_until or '' }}">
+          <div class="form-text">Up to 365 days and 200 sessions.</div>
+        </div>
+      </div>
+      {% elif form.series_id %}
+      <div class="alert alert-info py-2">
+        🔁 This is part of a repeating series.
+        <select class="form-select form-select-sm d-inline-block w-auto ms-2" name="scope">
+          <option value="one">Change only this session</option>
+          <option value="following">Change this and all following (times, subject, description)</option>
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="d-flex gap-2 justify-content-end">
+        <a class="btn btn-outline-secondary" href="{{ url_for('schedule', view='all') }}">Cancel</a>
+        <button class="btn btn-main">{{ 'Save changes' if editing else 'Add session' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show the repeat options only when a repeat mode is chosen.
+  const mode = document.getElementById('repeat');
+  if (mode) {
+    const box = document.getElementById('repeat-options');
+    const days = document.getElementById('weekday-row');
+    const sync = () => {
+      box.classList.toggle('d-none', mode.value === 'none');
+      days.classList.toggle('d-none', mode.value !== 'weekly');
+    };
+    mode.addEventListener('change', sync);
+    sync();
+  }
+</script>
+{% endblock %}

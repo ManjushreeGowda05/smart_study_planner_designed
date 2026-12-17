@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bars, plan_bars %}
+{% block title %}Progress & reports{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 1000px;">
+
+  <h3 class="fw-bold text-center mb-3">Progress &amp; reports</h3>
+
+  <!-- Period selector -->
+  <div class="text-center mb-4">
+    <div class="btn-group">
+      {% for v, l in [('7', 'Last 7 days'), ('30', 'Last 30 days'), ('90', 'Last 90 days'), ('all', 'All time')] %}
+        <a class="btn btn-outline-dark {{ 'active' if range_key == v }}" href="{{ url_for('reports', range=v) }}">{{ l }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Key numbers for the chosen period -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ r.total_secs|hm }}</div><div class="label">total study time</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ r.sessions }}</div><div class="label">sessions</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ r.avg_per_day|hm }}</div><div class="label">avg per active day ({{ r.active_days }} days)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ r.done_in_range }}</div><div class="label">tasks completed</div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Study hours per day{% if r.series|length < 30 %} (last {{ r.series|length }} days){% else %} (last 30 days){% endif %}</h6>
+        <div class="chart-box"><canvas id="dailyChart"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Overall task status</h6>
+        <div class="chart-box small-chart mb-3"><canvas id="statusChart"></canvas></div>
+        <div class="d-flex justify-content-between small mb-1">
+          <span>Completion</span><strong>{{ r.completion }}%</strong>
+        </div>
+        <div class="progress mb-3"><div class="progress-bar bg-success" style="width: {{ r.completion }}%"></div></div>
+        <ul class="list-unstyled mb-0">
+          <li>✅ Done: <strong>{{ r.counts.done }}</strong></li>
+          <li>⏳ Pending: <strong>{{ r.counts.pending }}</strong></li>
+          <li>⚠️ Overdue: <strong class="{{ 'text-danger' if r.counts.overdue }}">{{ r.counts.overdue }}</strong></li>
+          <li>🎯 Finished on time:
+            <strong>{% if r.on_time_pct is none %}–{% else %}{{ r.on_time_pct }}%{% endif %}</strong></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subject-wise hours and weekly hours (Chart.js) -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-5">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Subject-wise study hours</h6>
+        <div class="chart-box"><canvas id="subjectChart"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Weekly study hours (last 8 weeks)</h6>
+        <div class="chart-box"><canvas id="weeklyChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily and weekly reports -->
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Daily report (last 7 days)</h6>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Date</th><th>Study time</th></tr></thead>
+          <tbody>
+            {% for d in r.daily7|reverse %}<tr><td>{{ d.date.strftime('%a, %d %b') }}</td><td>{{ d.secs|hm }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Weekly report</h6>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Week</th><th>Study time</th></tr></thead>
+          <tbody>
+            {% for w in r.weekly|reverse %}<tr><td>{{ w.label }}</td><td>{{ w.secs|hm }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Planned vs actual -->
+  <div class="panel mb-4">
+    <h6 class="fw-bold mb-3">Planned vs actual</h6>
+    {% if r.plan.has_plan %}
+      <div class="row g-3 mb-3 text-center">
+        <div class="col-6 col-lg-3"><div class="big">{{ r.plan.adherence }}%</div><div class="text-muted small">of your plan kept</div></div>
+        <div class="col-6 col-lg-3"><div class="big">{{ r.plan.planned_total|hm }}</div><div class="text-muted small">planned</div></div>
+        <div class="col-6 col-lg-3"><div class="big">{{ r.plan.actual_total|hm }}</div><div class="text-muted small">actually studied</div></div>
+        <div class="col-6 col-lg-3"><div class="big">{{ r.plan.kept_days }} / {{ r.plan.plan_days }}</div><div class="text-muted small">planned subject-days kept (80%+)</div></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="small fw-semibold mb-2">Last {{ r.plan.series|length }} days</div>
+          {{ plan_bars(r.plan.series) }}
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Subject</th><th>Planned</th><th>Studied</th><th style="width: 30%">Plan kept</th></tr></thead>
+              <tbody>
+                {% for s in r.plan.subjects %}
+                <tr>
+                  <td><span class="dot" style="background: {{ s.color }}"></span>{{ s.name }}</td>
+                  <td>{{ s.planned|hm }}</td>
+                  <td>{{ s.actual|hm }}</td>
+                  <td>
+                    {% if s.adherence is none %}<small class="text-muted">not planned</small>
+                    {% else %}
+                      <div class="progress"><div class="progress-bar {{ 'bg-success' if s.adherence >= 80 else 'bg-warning' if s.adherence >= 50 else 'bg-danger' }}" style="width: {{ [s.adherence, 100]|min }}%"></div></div>
+                      <small class="text-muted">{{ s.adherence }}%</small>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if r.plan.unplanned %}<div class="small text-muted mt-2">Extra, unplanned study: {{ r.plan.unplanned|hm }}</div>{% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No planned sessions have finished in this period yet. Add some on the
+        <a href="{{ url_for('schedule') }}">Schedule</a> page and your plan will be compared with your tracked time here.</p>
+    {% endif %}
+  </div>
+
+  <!-- Per-subject breakdown -->
+  <div class="panel mb-4">
+    <h6 class="fw-bold mb-3">By subject</h6>
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr><th>Subject</th><th>Study time</th><th style="width: 22%">Share of time</th><th>Tasks done</th><th style="width: 22%">Task progress</th></tr>
+        </thead>
+        <tbody>
+          {% for s in r.subjects %}
+          <tr>
+            <td><span class="dot" style="background: {{ s.color }}"></span>{{ s.name }}</td>
+            <td>{{ s.secs|hm }}</td>
+            <td>
+              <div class="progress"><div class="progress-bar" style="width: {{ s.share }}%; background: {{ s.color }}"></div></div>
+              <small class="text-muted">{{ s.share }}%</small>
+            </td>
+            <td>{{ s.done }} / {{ s.total }}</td>
+            <td>
+              <div class="progress"><div class="progress-bar bg-success" style="width: {{ s.pct }}%"></div></div>
+              <small class="text-muted">{{ s.pct }}%</small>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted">No subjects yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Export -->
+  <div class="text-center">
+    <a class="btn btn-outline-secondary" href="{{ url_for('export_csv', kind='sessions') }}">Download study sessions (CSV)</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('export_csv', kind='tasks') }}">Download deadlines (CSV)</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const C = {{ r.charts|tojson }};
+  const none = (arr) => !arr.some(v => v > 0);
+  function empty(id, msg) {
+    const box = document.getElementById(id).parentElement;
+    box.innerHTML = '<p class="text-muted text-center pt-4 mb-0">' + msg + '</p>';
+  }
+  function bar(id, labels, data, color) {
+    if (none(data)) return empty(id, 'No study time recorded yet.');
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels, datasets: [{ label: 'Hours', data, backgroundColor: color, borderRadius: 4 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
+                 scales: { y: { beginAtZero: true, title: { display: true, text: 'Hours' } } } }
+    });
+  }
+  function pie(id, labels, data, colors, msg) {
+    if (none(data)) return empty(id, msg);
+    new Chart(document.getElementById(id), {
+      type: 'pie',
+      data: { labels, datasets: [{ data, backgroundColor: colors }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+  bar('dailyChart', C.daily.labels, C.daily.data, '#4f46e5');
+  bar('weeklyChart', C.weekly.labels, C.weekly.data, '#8b5cf6');
+  pie('statusChart', C.status.labels, C.status.data, ['#22c55e', '#6366f1', '#ef4444'], 'No tasks yet.');
+  pie('subjectChart', C.subjects.labels, C.subjects.data, C.subjects.colors, 'No study time recorded yet.');
+</script>
+{% endblock %}

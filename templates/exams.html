@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Exams{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 900px;">
+  <h3 class="fw-bold text-center mb-3">Exam countdown</h3>
+  <div class="text-center mb-4">
+    <a class="btn btn-main" href="{{ url_for('task_new', kind='exam') }}">Add exam</a>
+  </div>
+
+  {% for e in rows %}
+    <div class="panel mb-3 d-flex align-items-center gap-3 flex-wrap">
+      <div class="countdown lg text-bg-{{ e.cls }}">
+        {% if e.days_left == 0 %}<strong>Today</strong>
+        {% else %}<strong>{{ e.days_left }}</strong><small>day{{ 's' if e.days_left != 1 }} left</small>{% endif %}
+      </div>
+      <div class="flex-grow-1">
+        <div class="fs-5 fw-semibold">{{ e.title }}</div>
+        <div class="text-muted">
+          <span class="dot" style="background: {{ e.color }}"></span>{{ e.subject }} · {{ e.due_date|nicedate }}
+        </div>
+        <div class="small mt-1">Studied this week: <strong>{{ e.week_secs|hm }}</strong>
+          {% if e.days_left > 0 %}· about {{ (e.days_left / 7)|round(1) }} week{{ 's' if e.days_left != 7 }} to revise{% endif %}</div>
+      </div>
+      <div class="d-flex flex-column gap-1">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('schedule_suggest', focus=e.subject_id) }}">✨ Plan revision</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('task_edit', i=e.id) }}">Edit</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="panel text-center text-muted">No upcoming exams. Add one to start the countdown.</div>
+  {% endfor %}
+</div>
+{% endblock %}

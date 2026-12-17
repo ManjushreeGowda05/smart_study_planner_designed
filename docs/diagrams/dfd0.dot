@@ -1,0 +1,6 @@
+digraph G { rankdir=LR; node [fontname="Arial", fontsize=12]; edge [fontname="Arial", fontsize=10];
+ S[label="Student", shape=box, style=filled, fillcolor="#eef0ff"];
+ P[label="0\nSmart Study\nPlanner System", shape=circle, style=filled, fillcolor="#e6e0ff", width=1.7];
+ S -> P [label="registration / login details,\nsubjects, schedules, tasks,\ntimer start-stop"];
+ P -> S [label="dashboard, reminders,\ndeadline alerts, reports,\ncharts, messages"];
+}

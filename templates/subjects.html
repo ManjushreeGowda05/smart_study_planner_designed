@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{# Text shown in the browser tab #}
+{% block title %}Subjects{% endblock %}
+
+{% block content %}
+
+  <!-- This wrapper keeps everything in the middle of the page.
+       mx-auto = centre the box horizontally
+       max-width = the box never becomes wider than 900px -->
+  <div class="mx-auto" style="max-width: 900px;">
+
+<!-- Page heading (centred) -->
+<h3 class="fw-bold text-center mb-3">Subjects</h3>
+
+<!-- "Add subject" button (centred) -->
+<div class="text-center mb-4">
+  <a class="btn btn-main" href="{{ url_for('subject_new') }}">Add subject</a>
+</div>
+
+<!-- Table of subjects -->
+<div class="panel">
+
+  <!-- text-center puts the text of every column in the middle -->
+  <table class="table align-middle text-center mb-0">
+
+    <!-- Table header -->
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>Tasks</th>
+        <th>Study time</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {# Loop through every subject sent from app.py (the "rows" variable) #}
+      {% for r in rows %}
+      <tr>
+
+        <!-- Subject name with its colour dot -->
+        <td>
+          <span class="dot" style="background: {{ r.color }}"></span>
+          {{ r.name }}
+        </td>
+
+        <!-- Number of tasks in this subject -->
+        <td>{{ r.tasks }}</td>
+
+        <!-- Total study time (seconds shown as hours and minutes) -->
+        <td>{{ r.secs|hm }}</td>
+
+        <!-- Edit and Delete buttons -->
+        <td>
+          <a class="btn btn-sm btn-outline-secondary"
+             href="{{ url_for('subject_edit', i=r.id) }}">
+            Edit
+          </a>
+
+          <!-- Delete uses POST and asks for confirmation first -->
+          <form class="d-inline"
+                method="post"
+                action="{{ url_for('subject_delete', i=r.id) }}"
+                onsubmit="return confirm('Delete this subject and its tasks, schedules and sessions?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+
+      </tr>
+
+      {# This part is shown only when there are no subjects #}
+      {% else %}
+      <tr>
+        <td colspan="4" class="text-muted">
+          No subjects yet. Add your first subject to start planning.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+</div>
+
+  </div>
+{% endblock %}

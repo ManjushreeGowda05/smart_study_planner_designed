@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 600px;">
+  <h3 class="fw-bold text-center mb-4">Settings</h3>
+
+  <div class="panel mb-3">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label" for="daily_goal_min">Daily study goal (minutes)</label>
+        <input class="form-control" type="number" id="daily_goal_min" name="daily_goal_min"
+               min="0" max="1440" value="{{ g.user['daily_goal_min'] }}" required>
+        <div class="form-text">Days that reach the goal build your streak. 0 turns the goal off (any study then counts).</div>
+      </div>
+
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" id="digest_enabled" name="digest_enabled"
+               {{ 'checked' if g.user['digest_enabled'] }}>
+        <label class="form-check-label" for="digest_enabled">Email me a daily digest at {{ g.user['email'] }}</label>
+        <div class="form-text">Today's plan, reminders, exam countdowns and your streak.</div>
+      </div>
+
+      <div class="text-end"><button class="btn btn-main">Save settings</button></div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h6 class="fw-bold">Email digest</h6>
+    {% if smtp_configured %}
+      <p class="small text-muted">Email sending is configured on this server.</p>
+    {% else %}
+      <p class="small text-muted">Email sending is not configured on this server yet (set <code>SMTP_HOST</code> and
+        friends, see the README). Until then a test digest is only written to the server log.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('settings_test_digest') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-secondary btn-sm">Send me a test digest now</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

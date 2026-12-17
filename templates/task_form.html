@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} deadline{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 600px;">
+  <h3 class="fw-bold text-center mb-4">{{ 'Edit deadline' if editing else 'Add deadline' }}</h3>
+
+  <div class="panel">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label" for="kind">Type</label>
+        <select class="form-select" id="kind" name="kind">
+          <option value="task" {{ 'selected' if form.kind != 'exam' }}>Deadline (assignment, project, task)</option>
+          <option value="exam" {{ 'selected' if form.kind == 'exam' }}>Exam (shows a countdown)</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <input class="form-control" id="title" name="title" maxlength="120" value="{{ form.title }}" required autofocus>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="subject_id">Subject</label>
+        <select class="form-select" id="subject_id" name="subject_id" required>
+          <option value="">Choose subject…</option>
+          {% for v, l in subjects %}
+            <option value="{{ v }}" {{ 'selected' if form.subject_id == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <label class="form-label" for="due_date">Due date</label>
+          <input class="form-control" type="date" id="due_date" name="due_date" value="{{ form.due_date }}" required>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="priority">Priority</label>
+          <select class="form-select" id="priority" name="priority">
+            {% for p in ['low', 'medium', 'high'] %}
+              <option value="{{ p }}" {{ 'selected' if form.priority == p }}>{{ p|capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="remind_days">Remind me (days before the deadline)</label>
+        <input class="form-control" type="number" id="remind_days" name="remind_days"
+               min="0" max="30" value="{{ form.remind_days }}" required>
+        <div class="form-text">0 = only on the due date. The reminder shows on your dashboard and as a badge on the Deadlines page. Overdue tasks always show.</div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="description">Notes (optional)</label>
+        <textarea class="form-control" id="description" name="description" rows="3" maxlength="500">{{ form.description or '' }}</textarea>
+      </div>
+
+      <div class="d-flex gap-2 justify-content-end">
+        <a class="btn btn-outline-secondary" href="{{ url_for('tasks') }}">Cancel</a>
+        <button class="btn btn-main">{{ 'Save changes' if editing else 'Add deadline' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

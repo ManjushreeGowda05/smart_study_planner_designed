@@ -1,0 +1,176 @@
+{# Use the common layout (sidebar, flash messages, Bootstrap) from base.html #}
+{% extends "base.html" %}
+
+{# Text shown in the browser tab #}
+{% block title %}Study timer{% endblock %}
+
+{% block content %}
+
+  <!-- Wrapper that keeps everything in the middle of the page -->
+  <div class="mx-auto" style="max-width: 900px;">
+
+<!-- Page heading (centred) -->
+<h3 class="fw-bold text-center mb-4">Study timer</h3>
+
+<div class="row g-3">
+
+  <!-- LEFT BOX: the timer and Start / Stop controls -->
+  <div class="col-lg-6">
+    <div class="panel text-center py-4">
+
+      {# "active" is the study session that is running now (from app.py) #}
+      {% if active %}
+
+        <!-- A session is running: show the subject, the live clock and a Stop button -->
+        <div class="text-muted">Studying {{ active.subject }}</div>
+
+        <!-- data-start stores the start time; the script at the bottom reads it to run the clock -->
+        <div class="timer my-2" id="clock" data-start="{{ active.start_time }}">00:00:00</div>
+
+        <form method="post" action="{{ url_for('tracker_stop') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <!-- Optional note about what was studied -->
+          <textarea class="form-control mb-3" name="notes" rows="2" maxlength="500"
+                    placeholder="What did you cover? (optional)"></textarea>
+          <button class="btn btn-danger btn-lg">Stop and save</button>
+        </form>
+
+      {% else %}
+
+        <!-- No session running: show a zero clock and a Start form -->
+        <div class="timer my-2">00:00:00</div>
+
+        <form method="post"
+              action="{{ url_for('tracker_start') }}"
+              class="d-flex gap-2 justify-content-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <!-- Dropdown to choose which subject you will study -->
+          <select class="form-select w-auto" name="subject_id" required>
+            <option value="">Choose subject…</option>
+            {% for v, l in subjects %}
+              <option value="{{ v }}">{{ l }}</option>
+            {% endfor %}
+          </select>
+
+          <button class="btn btn-main">Start</button>
+        </form>
+
+        {# If the user has no subjects yet, tell them to add one #}
+        {% if not subjects %}
+          <p class="text-muted mt-2 mb-0">Add a subject first.</p>
+        {% endif %}
+
+      {% endif %}
+
+    </div>
+  </div>
+
+  <!-- RIGHT BOX: study time today and in the last 7 days -->
+  <div class="col-lg-6">
+    <div class="panel py-4">
+      <div class="row text-center">
+
+        <div class="col">
+          <div class="big">{{ today_sec|hm }}</div>
+          today
+        </div>
+
+        <div class="col">
+          <div class="big">{{ week_sec|hm }}</div>
+          last 7 days
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Recent sessions table -->
+<h5 class="fw-bold text-center mt-4 mb-3">Recent sessions</h5>
+
+<div class="panel">
+  <table class="table text-center mb-0">
+
+    <!-- Table header -->
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Subject</th>
+        <th>Duration</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {# Loop through the latest saved sessions (the "recent" variable from app.py) #}
+      {% for r in recent %}
+      <tr>
+        <td>{{ r.session_date }}</td>
+
+        <!-- Subject name with its colour dot -->
+        <td>
+          <span class="dot" style="background: {{ r.color }}"></span>
+          {{ r.subject }}
+        </td>
+
+        <!-- Duration (seconds shown as hours and minutes) -->
+        <td>{{ r.duration_sec|hm }}</td>
+
+        <!-- Note, editable in place -->
+        <td class="text-start" style="min-width: 220px;">
+          <details>
+            <summary class="small {{ '' if r.notes else 'text-muted' }}">{{ r.notes or 'Add note' }}</summary>
+            <form method="post" action="{{ url_for('tracker_note', i=r.id) }}" class="mt-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <textarea class="form-control form-control-sm mb-1" name="notes" rows="2" maxlength="500">{{ r.notes or '' }}</textarea>
+              <button class="btn btn-sm btn-main">Save note</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+
+      {# Shown only when no session has been saved yet #}
+      {% else %}
+      <tr>
+        <td colspan="4" class="text-muted">No sessions recorded yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+
+  </table>
+</div>
+
+  </div>
+{% endblock %}
+
+{# JavaScript for the live clock. It is added only when a session is running #}
+{% block scripts %}
+{% if active %}
+
+  <script>
+    // Find the clock on the page and read the start time stored in data-start
+    const clock = document.getElementById('clock');
+    const startTime = new Date(clock.dataset.start);
+
+    // Work out how much time has passed and show it as HH:MM:SS
+    function updateClock() {
+      const seconds = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
+
+      const hours   = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const secs    = seconds % 60;
+
+      // padStart(2, '0') turns 5 into "05"
+      clock.textContent = [hours, minutes, secs]
+        .map(n => String(n).padStart(2, '0'))
+        .join(':');
+    }
+
+    updateClock();                     // show the time immediately
+    setInterval(updateClock, 1000);    // then update every second
+  </script>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 700px;">
+  <h3 class="fw-bold text-center mb-4">My Profile</h3>
+
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3"><div class="panel stat"><div class="big">{{ stats.subjects }}</div><div class="label">subjects</div></div></div>
+    <div class="col-6 col-md-3"><div class="panel stat"><div class="big">{{ stats.tasks }}</div><div class="label">tasks</div></div></div>
+    <div class="col-6 col-md-3"><div class="panel stat"><div class="big">{{ stats.done }}</div><div class="label">completed</div></div></div>
+    <div class="col-6 col-md-3"><div class="panel stat"><div class="big">{{ stats.study_secs|hm }}</div><div class="label">studied</div></div></div>
+  </div>
+  <p class="text-center text-muted small">Member since {{ stats.member_since }}</p>
+
+  <div class="panel mb-3">
+    <h6 class="fw-bold mb-3">Account details</h6>
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="info">
+      <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control" id="name" name="name" maxlength="60" value="{{ form.name }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" type="email" id="email" name="email" maxlength="120" value="{{ form.email }}" required>
+      </div>
+      <div class="text-end"><button class="btn btn-main">Save details</button></div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h6 class="fw-bold mb-3">Change password</h6>
+    <form method="post" novalidate autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="password">
+      <div class="mb-3">
+        <label class="form-label" for="current_password">Current password</label>
+        <input class="form-control" type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="new_password">New password</label>
+        <input class="form-control" type="password" id="new_password" name="new_password" minlength="8" required>
+        <div class="form-text">At least 8 characters, with a letter and a number.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="confirm_password">Confirm new password</label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password" required>
+      </div>
+      <div class="text-end"><button class="btn btn-main">Change password</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

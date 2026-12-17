@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Suggested plan{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 900px;">
+  <h3 class="fw-bold text-center mb-2">✨ Suggested study plan</h3>
+  <p class="text-center text-muted">Free time slots are filled using your deadlines (priority and how close they are),
+    exams, and which subjects you studied least this week. Untick anything you do not want.</p>
+
+  <!-- Options -->
+  <form method="get" class="panel mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label small" for="days">Days</label>
+        <input class="form-control" type="number" id="days" name="days" min="1" max="14" value="{{ p.days }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="per_day">Blocks/day</label>
+        <input class="form-control" type="number" id="per_day" name="per_day" min="1" max="6" value="{{ p.per_day }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="minutes">Minutes</label>
+        <input class="form-control" type="number" id="minutes" name="minutes" min="25" max="180" step="5" value="{{ p.minutes }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="start">From</label>
+        <input class="form-control" type="time" id="start" name="start" value="{{ p.start }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="end">Until</label>
+        <input class="form-control" type="time" id="end" name="end" value="{{ p.end }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="focus">Focus on</label>
+        <select class="form-select" id="focus" name="focus">
+          <option value="">Balanced</option>
+          {% for v, l in subjects %}<option value="{{ v }}" {{ 'selected' if p.focus == v }}>{{ l }}</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="text-end mt-3"><button class="btn btn-outline-primary">Regenerate</button></div>
+  </form>
+
+  {% if items %}
+  <form method="post" action="{{ url_for('schedule_suggest_accept') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel mb-3">
+      <table class="table align-middle mb-0">
+        <thead><tr><th style="width:40px"></th><th>Date</th><th>Time</th><th>Subject</th><th>Focus</th></tr></thead>
+        <tbody>
+          {% for it in items %}
+          <tr>
+            <td><input class="form-check-input" type="checkbox" name="item" value="{{ it.json }}" checked aria-label="Include"></td>
+            <td>{{ it.date|nicedate }}</td>
+            <td>{{ it.start }} – {{ it.end }}</td>
+            <td><span class="dot" style="background: {{ it.color }}"></span>{{ it.name }}</td>
+            <td class="text-muted small">{{ it.desc }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="text-center">
+      <button class="btn btn-main btn-lg">Add selected to my schedule</button>
+    </div>
+  </form>
+  {% else %}
+    <div class="panel text-center text-muted">No free slots in that window. Try more days, a wider time range or fewer blocks per day.</div>
+  {% endif %}
+</div>
+{% endblock %}

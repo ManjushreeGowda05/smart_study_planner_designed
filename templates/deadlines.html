@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Deadlines{% endblock %}
+
+{% macro item(t) %}
+  <div class="reminder {{ t.cls }} d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+    <div>
+      <span class="dot" style="background: {{ t.color }}"></span>
+      <strong>{{ t.title }}</strong>
+      <span class="badge text-bg-light border">{{ 'Exam' if t.kind == 'exam' else t.priority|capitalize }}</span>
+      <span class="text-muted">· {{ t.subject }}</span><br>
+      <small class="fw-semibold">{{ t.label }}</small>
+      <small class="text-muted">({{ t.due_date|nicedate }})</small>
+    </div>
+    <div class="d-flex gap-1">
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('task_edit', i=t.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('task_toggle', i=t.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('deadlines') }}">
+        <button class="btn btn-sm btn-success">Done</button>
+      </form>
+    </div>
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 900px;">
+  <h3 class="fw-bold text-center mb-3">Deadlines</h3>
+
+  {% if groups.overdue %}
+    <div class="alert alert-danger">⚠️ You have <strong>{{ groups.overdue|length }}</strong> overdue
+      assignment{{ 's' if groups.overdue|length != 1 }}. Finish them first.</div>
+  {% endif %}
+  {% if soon %}
+    <div class="alert alert-warning">🔔 <strong>{{ soon|length }}</strong> deadline{{ 's' if soon|length != 1 }}
+      coming up within 2 days: {{ soon|map(attribute='title')|join(', ') }}.</div>
+  {% endif %}
+
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-4"><div class="panel stat"><div class="big text-danger">{{ groups.overdue|length }}</div><div class="label">overdue</div></div></div>
+    <div class="col-4"><div class="panel stat"><div class="big">{{ groups.week|length }}</div><div class="label">due in 7 days</div></div></div>
+    <div class="col-4"><div class="panel stat"><div class="big">{{ groups.later|length }}</div><div class="label">later</div></div></div>
+  </div>
+
+  <div class="text-center mb-4">
+    <a class="btn btn-main" href="{{ url_for('task_new') }}">Add task / deadline</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('tasks') }}">All tasks</a>
+  </div>
+
+  <div class="panel mb-3">
+    <h6 class="fw-bold mb-3 text-danger">Overdue</h6>
+    {% for t in groups.overdue %}{{ item(t) }}{% else %}<p class="text-muted mb-0">Nothing overdue. 🎉</p>{% endfor %}
+  </div>
+  <div class="panel mb-3">
+    <h6 class="fw-bold mb-3">Due in the next 7 days</h6>
+    {% for t in groups.week %}{{ item(t) }}{% else %}<p class="text-muted mb-0">No deadlines this week.</p>{% endfor %}
+  </div>
+  <div class="panel mb-3">
+    <h6 class="fw-bold mb-3">Later</h6>
+    {% for t in groups.later %}{{ item(t) }}{% else %}<p class="text-muted mb-0">Nothing further ahead.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

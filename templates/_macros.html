@@ -1,0 +1,33 @@
+{# Simple bar chart of study time per day. `series` comes from daily_series() in app.py #}
+{% macro bars(series) %}
+  <div class="bars">
+    {% for s in series %}
+      <div class="bar-col" title="{{ s.date.strftime('%a %d %b') }}: {{ s.secs|hm }}">
+        <div class="bar {{ 'zero' if not s.secs }}" style="height: {{ s.pct }}%"></div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="bar-labels mt-1">
+    {% for s in series %}
+      <span>{% if series|length <= 7 %}{{ s.date.strftime('%a') }}{% elif loop.index0 % 5 == 0 %}{{ s.date.strftime('%d/%m') }}{% endif %}</span>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{# Side-by-side bars: planned (light) vs actual (solid) study time per day. `series` comes from plan_vs_actual() #}
+{% macro plan_bars(series) %}
+  <div class="bars plan-bars">
+    {% for s in series %}
+      <div class="bar-col" title="{{ s.date.strftime('%a %d %b') }}: planned {{ s.planned|hm }}, studied {{ s.actual|hm }}">
+        <div class="pair">
+          <div class="bar planned" style="height: {{ s.planned_pct }}%"></div>
+          <div class="bar {{ 'zero' if not s.actual }}" style="height: {{ s.actual_pct }}%"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="bar-labels mt-1">
+    {% for s in series %}<span>{{ s.date.strftime('%d') }}</span>{% endfor %}
+  </div>
+  <div class="small text-muted mt-2"><span class="legend planned"></span> planned &nbsp; <span class="legend"></span> studied</div>
+{% endmacro %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} subject{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 500px;">
+  <h3 class="fw-bold text-center mb-4">{{ 'Edit subject' if editing else 'Add subject' }}</h3>
+
+  <div class="panel">
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label" for="name">Subject name</label>
+        <input class="form-control" id="name" name="name" maxlength="60" value="{{ form.name }}" required autofocus>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="color">Colour</label>
+        <input class="form-control form-control-color" type="color" id="color" name="color" value="{{ form.color }}">
+      </div>
+
+      <div class="d-flex gap-2 justify-content-end">
+        <a class="btn btn-outline-secondary" href="{{ url_for('subjects') }}">Cancel</a>
+        <button class="btn btn-main">{{ 'Save changes' if editing else 'Add subject' }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{# Text shown in the browser tab #}
+{% block title %}Schedule{% endblock %}
+
+{% block content %}
+
+  <!-- Wrapper that keeps everything in the middle of the page -->
+  <div class="mx-auto" style="max-width: 900px;">
+
+<!-- Page heading (centred) -->
+<h3 class="fw-bold text-center mb-3">Study schedule</h3>
+
+<!-- "Add study session" button (centred) -->
+<div class="text-center mb-3">
+  <a class="btn btn-main" href="{{ url_for('schedule_new') }}">Add study session</a>
+  <a class="btn btn-outline-primary" href="{{ url_for('schedule_suggest') }}">✨ Suggest a plan</a>
+</div>
+
+<!-- View buttons: Today / Next 7 days / All -->
+<div class="text-center mb-4">
+  <div class="btn-group">
+    {# Loop through the 3 views. v = value sent to app.py, l = label shown on the button #}
+    {% for v, l in [('day', 'Today'), ('week', 'Next 7 days'), ('all', 'All')] %}
+      <!-- The button of the current view is highlighted using the "active" class -->
+      <a class="btn btn-outline-dark {{ 'active' if view == v }}"
+         href="{{ url_for('schedule', view=v) }}">
+        {{ l }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+{# "days" comes from app.py: each date has a list of study sessions #}
+{% for d, items in days.items() %}
+
+  <!-- One box for each date -->
+  <div class="panel mb-3">
+
+    <!-- The date -->
+    <h6 class="fw-bold text-center">{{ d }}</h6>
+
+    <table class="table align-middle text-center mb-0">
+      <tbody>
+
+        {# Loop through every study session on this date #}
+        {% for c in items %}
+        <tr>
+
+          <!-- Start and end time -->
+          <td style="width: 150px;">{{ c.start_time }} – {{ c.end_time }}</td>
+
+          <!-- Subject name with its colour dot -->
+          <td>
+            <span class="dot" style="background: {{ c.color }}"></span>
+            {{ c.subject }}
+            {% if c.series_id %}<span title="Repeating session" class="ms-1">🔁</span>{% endif %}
+          </td>
+
+          <!-- Description (empty if none was entered) -->
+          <td class="text-muted">{{ c.description or '' }}</td>
+
+          <!-- Edit and Delete buttons -->
+          <td>
+            <a class="btn btn-sm btn-outline-secondary"
+               href="{{ url_for('schedule_edit', i=c.id) }}">
+              Edit
+            </a>
+
+            <!-- Delete uses POST and asks for confirmation first -->
+            <form class="d-inline"
+                  method="post"
+                  action="{{ url_for('schedule_delete', i=c.id) }}"
+                  onsubmit="return confirm('Delete this session?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+            {% if c.series_id %}
+            <form class="d-inline"
+                  method="post"
+                  action="{{ url_for('schedule_delete', i=c.id) }}"
+                  onsubmit="return confirm('Delete this session and all later sessions of this repeating series?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="scope" value="following">
+              <button class="btn btn-sm btn-outline-danger" title="Delete this and all following sessions of the series">Delete series</button>
+            </form>
+            {% endif %}
+          </td>
+
+        </tr>
+        {% endfor %}
+
+      </tbody>
+    </table>
+  </div>
+
+{# This part is shown only when there are no sessions at all #}
+{% else %}
+  <div class="panel text-center text-muted">
+    Nothing scheduled for this view. Add a study session to fill your timetable.
+  </div>
+{% endfor %}
+
+  </div>
+{% endblock %}

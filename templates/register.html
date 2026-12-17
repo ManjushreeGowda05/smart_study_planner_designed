@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <div style="font-size: 2.5rem;">📚</div>
+  <h3 class="fw-bold">Create your account</h3>
+  <p class="text-muted">Plan subjects, deadlines and study time in one place</p>
+</div>
+
+<div class="panel">
+  <form method="post" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-3">
+      <label class="form-label" for="name">Full name</label>
+      <input class="form-control" id="name" name="name" value="{{ form.name }}"
+             maxlength="60" autocomplete="name" required autofocus>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" type="email" id="email" name="email" value="{{ form.email }}"
+             maxlength="120" autocomplete="email" required>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control" type="password" id="password" name="password"
+             minlength="8" autocomplete="new-password" required>
+      <div class="form-text">At least 8 characters, with a letter and a number.</div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="confirm">Confirm password</label>
+      <input class="form-control" type="password" id="confirm" name="confirm"
+             autocomplete="new-password" required>
+    </div>
+
+    <button class="btn btn-main w-100">Register</button>
+  </form>
+</div>
+
+<p class="text-center mt-3">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+{% endblock %}

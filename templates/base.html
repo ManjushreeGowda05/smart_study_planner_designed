@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Study Planner{% endblock %} · Study Planner</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% if g.user %}
+<div class="app-shell">
+
+  <!-- Sidebar navigation (only for logged-in users) -->
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>Study Planner<small>Make time for progress</small></span></div>
+    <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">
+      <span aria-hidden="true">☰</span> Menu
+    </button>
+    <nav class="nav flex-column" id="main-navigation">
+      {% set links = [
+        ('dashboard', '🏠 Dashboard', 'dashboard'),
+        ('subjects', '📘 My Subjects', 'subject'),
+        ('schedule', '🗓️ Study Schedule', 'schedule'),
+        ('tasks', '✅ My Tasks', 'task'),
+        ('deadlines', '⏰ Deadlines', 'deadline'),
+        ('tracker', '⏱️ Study Timer', 'tracker'),
+        ('reports', '📊 Progress Reports', 'reports'),
+        ('calendar_view', '📅 Calendar', 'calendar'),
+        ('exams', '🎓 Exams', 'exam'),
+        ('profile', '👤 My Profile', 'profile'),
+        ('settings', '⚙️ Settings', 'settings')] %}
+      {% for endpoint, label, prefix in links %}
+        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith(prefix) }}"
+           {% if request.endpoint and request.endpoint.startswith(prefix) %}aria-current="page"{% endif %}
+           href="{{ url_for(endpoint) }}">
+          {{ label }}
+          {% if endpoint == 'deadlines' and reminder_count %}
+            <span class="badge rounded-pill bg-danger ms-1">{{ reminder_count }}</span>
+          {% endif %}
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="small text-light opacity-75 mb-2">Signed in as<br><strong>{{ g.user['name'] }}</strong></div>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-light w-100">Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="content">
+{% else %}
+  <main class="content-center">
+{% endif %}
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mx-auto" style="max-width: 900px;" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+{% if g.user %}</div>{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

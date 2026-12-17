@@ -1,0 +1,14 @@
+digraph G { rankdir=LR; node [fontname="Arial", fontsize=11]; edge [fontname="Arial", fontsize=9];
+ S[label="Student", shape=box, style=filled, fillcolor="#eef0ff"];
+ node [shape=circle, style=filled, fillcolor="#e6e0ff", width=1.2];
+ P1[label="1.0\nAuthenticate\n& Profile"]; P2[label="2.0\nManage\nSubjects"]; P3[label="3.0\nManage\nSchedule"]; P4[label="4.0\nManage Tasks\n& Deadlines"]; P5[label="5.0\nStudy Timer"]; P6[label="6.0\nDashboard\n& Reports"];
+ node [shape=box, style=filled, fillcolor="#fff7d6", width=0.2];
+ D1[label="D1 Users"]; D2[label="D2 Subjects"]; D3[label="D3 Tasks"]; D4[label="D4 Schedules"]; D5[label="D5 Sessions"];
+ S -> P1 [label="credentials"]; P1 -> D1; D1 -> P1;
+ S -> P2 [label="subject details"]; P2 -> D2; D2 -> P2;
+ S -> P3 [label="date, times"]; P3 -> D4; D2 -> P3;
+ S -> P4 [label="task, priority,\ndeadline"]; P4 -> D3; D2 -> P4;
+ S -> P5 [label="start / stop"]; P5 -> D5; D2 -> P5;
+ D3 -> P6; D4 -> P6; D5 -> P6; D2 -> P6; P6 -> S [label="reminders,\nreports, charts"];
+ P4 -> S [label="deadline alerts"];
+}

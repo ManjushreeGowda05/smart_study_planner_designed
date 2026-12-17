@@ -1,0 +1,6 @@
+digraph G { rankdir=LR; node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, fillcolor="#eef0ff", color="#4f46e5"]; edge [fontname="Arial", fontsize=10];
+ subgraph cluster_c { label="Presentation layer (Browser)"; fontname="Arial"; color="#8b5cf6"; U[label="Student\n(Web browser)"]; T[label="HTML templates (Jinja2)\nBootstrap 5 + style.css\nChart.js"]; }
+ subgraph cluster_s { label="Application layer (Flask)"; fontname="Arial"; color="#8b5cf6"; R[label="Routes / controllers\n(app.py)"]; V[label="Validation, CSRF,\nsessions, hashing"]; B[label="Business logic\n(deadlines, reminders, streaks,\nreports, suggestions)"]; }
+ subgraph cluster_d { label="Data layer"; fontname="Arial"; color="#8b5cf6"; D[label="SQLite database\n(instance/planner.db)", shape=cylinder, fillcolor="#fff7d6", color="#b8860b"]; }
+ U -> T [label="views"]; T -> R [label="HTTP request"]; R -> V; R -> B; B -> D [label="SQL (parameterised)"]; V -> D; R -> T [label="rendered page", style=dashed];
+}

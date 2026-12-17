@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bars %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 1000px;">
+
+  <h3 class="fw-bold mb-1">Hello, {{ g.user['name'] }} 👋</h3>
+  <p class="text-muted mb-4">Here is where your studies stand today.</p>
+
+  <!-- Reminders: overdue tasks and tasks inside their reminder window -->
+  {% if reminders %}
+  <div class="panel mb-4">
+    <h6 class="fw-bold mb-3">🔔 Reminders <span class="badge bg-danger">{{ reminders|length }}</span></h6>
+    {% for t in reminders %}
+      <div class="reminder {{ t.cls }} d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+          <span class="dot" style="background: {{ t.color }}"></span>
+          <strong>{{ t.title }}</strong>
+          <span class="text-muted">· {{ t.subject }}</span><br>
+          <small class="fw-semibold">{{ t.label }}</small>
+          <small class="text-muted">({{ t.due_date|nicedate }})</small>
+        </div>
+        <div class="d-flex gap-1">
+          <form method="post" action="{{ url_for('task_toggle', i=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+            <button class="btn btn-sm btn-success">Done</button>
+          </form>
+          <form method="post" action="{{ url_for('task_snooze', i=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('dashboard') }}">
+            <button class="btn btn-sm btn-outline-secondary">Hide today</button>
+          </form>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Key numbers -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ today_sec|hm }}</div><div class="label">studied today</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ week_sec|hm }}</div><div class="label">last 7 days</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat"><div class="big">{{ counts.pending }}</div><div class="label">pending deadlines</div></div></div>
+    <div class="col-6 col-lg-3"><div class="panel stat">
+      <div class="big {{ 'text-danger' if counts.overdue }}">{{ counts.overdue }}</div><div class="label">overdue</div></div></div>
+  </div>
+
+  <!-- Overview totals -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big">{{ subjects|length }}</div><div class="label">subjects</div></div></div>
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big">{{ counts.total }}</div><div class="label">total tasks</div></div></div>
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big text-success">{{ counts.done }}</div><div class="label">completed</div></div></div>
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big">{{ counts.pending }}</div><div class="label">pending</div></div></div>
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big">{{ total_sec|hm }}</div><div class="label">total study time</div></div></div>
+    <div class="col-6 col-lg-2"><div class="panel stat"><div class="big">{{ completion }}%</div><div class="label">overall completion</div></div></div>
+  </div>
+
+  <div class="row g-3">
+    <!-- Daily goal and streak -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">🎯 Daily goal</h6>
+          <span class="badge text-bg-warning">🔥 {{ goal.streak }}-day streak</span>
+        </div>
+        {% if goal.goal_sec %}
+          <div class="d-flex justify-content-between small mb-1">
+            <span>{{ goal.today_sec|hm }} of {{ goal.goal_sec|hm }}</span><strong>{{ goal.pct }}%</strong>
+          </div>
+          <div class="progress mb-1" role="progressbar" aria-valuenow="{{ goal.pct }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar {{ 'bg-success' if goal.met_today }}" style="width: {{ goal.pct }}%"></div>
+          </div>
+          <div class="small text-muted mb-3">
+            {% if goal.met_today %}Goal reached. Nice work!{% else %}{{ goal.remaining|hm }} to go today.{% endif %}
+          </div>
+        {% else %}
+          <p class="small text-muted">No daily goal set, so any study counts toward your streak.
+            <a href="{{ url_for('settings') }}">Set a goal</a></p>
+        {% endif %}
+        <div class="week-dots">
+          {% for d in goal.week %}
+            <div class="wd {{ 'met' if d.met }}" title="{{ d.date.strftime('%a %d %b') }}: {{ d.secs|hm }}">
+              <span>{{ d.date.strftime('%a')[0] }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="small text-muted mt-2">Best streak: {{ goal.best }} day{{ 's' if goal.best != 1 }}</div>
+      </div>
+    </div>
+
+    <!-- Exam countdown -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">📝 Exam countdown</h6>
+        {% for e in exams %}
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="countdown text-bg-{{ e.cls }}">
+              {% if e.days_left == 0 %}<strong>Today</strong>{% else %}<strong>{{ e.days_left }}</strong><small>day{{ 's' if e.days_left != 1 }}</small>{% endif %}
+            </div>
+            <div>
+              <div><span class="dot" style="background: {{ e.color }}"></span>{{ e.title }}</div>
+              <div class="small text-muted">{{ e.subject }} · {{ e.due_date|nicedate }}</div>
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted mb-2">No upcoming exams.</p>
+        {% endfor %}
+        <a href="{{ url_for('exams') }}" class="small">All exams →</a>
+        · <a href="{{ url_for('task_new', kind='exam') }}" class="small">Add exam</a>
+      </div>
+    </div>
+
+    <!-- Upcoming deadlines -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-bold mb-0">Upcoming deadlines</h6>
+          <a href="{{ url_for('task_new') }}" class="btn btn-sm btn-main">Add</a>
+        </div>
+        {% for t in upcoming %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <span class="dot" style="background: {{ t.color }}"></span>{{ t.title }}
+              <div class="small text-muted">{{ t.subject }} · {{ t.due_date|nicedate }}</div>
+            </div>
+            <span class="badge text-bg-{{ t.cls }}">{{ t.label }}</span>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">Nothing pending. Add a deadline to get started.</p>
+        {% endfor %}
+        <a href="{{ url_for('tasks') }}" class="d-block mt-3 small">See all deadlines →</a>
+      </div>
+    </div>
+
+    <!-- Today's schedule + timer -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-2">Today's schedule</h6>
+        {% for c in todays %}
+          <div class="py-2 border-bottom">
+            <span class="text-muted">{{ c.start_time }} – {{ c.end_time }}</span>
+            <span class="dot ms-2" style="background: {{ c.color }}"></span>{{ c.subject }}
+            {% if c.description %}<div class="small text-muted">{{ c.description }}</div>{% endif %}
+          </div>
+        {% else %}
+          <p class="text-muted">No study sessions planned for today.</p>
+        {% endfor %}
+
+        <div class="mt-3">
+          {% if active %}
+            <a href="{{ url_for('tracker') }}" class="btn btn-danger btn-sm">⏱ Timer running: {{ active.subject }}</a>
+          {% else %}
+            <a href="{{ url_for('tracker') }}" class="btn btn-outline-secondary btn-sm">⏱ Start study timer</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Study time chart -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <h6 class="fw-bold mb-3">Study time, last 7 days</h6>
+        {{ bars(series) }}
+        <a href="{{ url_for('reports') }}" class="d-block mt-3 small">Full report →</a>
+      </div>
+    </div>
+
+    <!-- Progress per subject -->
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <div class="d-flex justify-content-between">
+          <h6 class="fw-bold mb-3">Task progress by subject</h6>
+          <span class="small text-muted">{{ completion }}% overall</span>
+        </div>
+        {% for s in subjects %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small">
+              <span><span class="dot" style="background: {{ s.color }}"></span>{{ s.name }}</span>
+              <span class="text-muted">{{ s.done }}/{{ s.total }} done</span>
+            </div>
+            <div class="progress" role="progressbar" aria-valuenow="{{ s.pct }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar" style="width: {{ s.pct }}%; background: {{ s.color }}"></div>
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No subjects yet. <a href="{{ url_for('subject_new') }}">Add your first subject</a>.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

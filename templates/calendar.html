@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Calendar{% endblock %}
+
+{% block content %}
+<div class="mx-auto" style="max-width: 1100px;">
+
+  <!-- Month header with previous / next -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a class="btn btn-outline-dark btn-sm" href="{{ url_for('calendar_view', month=prev_key) }}">← Prev</a>
+    <div class="text-center">
+      <h3 class="fw-bold mb-0">{{ first.strftime('%B %Y') }}</h3>
+      {% if month_key != this_key %}<a class="small" href="{{ url_for('calendar_view') }}">Back to this month</a>{% endif %}
+    </div>
+    <a class="btn btn-outline-dark btn-sm" href="{{ url_for('calendar_view', month=next_key) }}">Next →</a>
+  </div>
+
+  <div class="small text-muted text-center mb-2">
+    <span class="chip-key exam"></span> exam &nbsp;
+    <span class="chip-key task"></span> deadline &nbsp;
+    <span class="chip-key plan"></span> planned session &nbsp;
+    ⏱ time studied
+  </div>
+
+  <div class="cal">
+    {% for n in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="cal-head">{{ n }}</div>{% endfor %}
+    {% for week in weeks %}{% for d in week %}
+      {% set info = days.get(d.isoformat()) %}
+      <a class="cal-cell {{ 'other' if d.month != first.month }} {{ 'is-today' if d.isoformat() == today_iso }} {{ 'sel' if d == sel }}"
+         href="{{ url_for('calendar_view', month=month_key, day=d.isoformat()) }}">
+        <div class="cal-num">{{ d.day }}</div>
+        {% if info %}
+          {% for c in info.chips[:3] %}
+            <div class="chip chip-{{ c.kind }} {{ 'done' if c.done }}" style="--c: {{ c.color }}">{{ c.text }}</div>
+          {% endfor %}
+          {% if info.chips|length > 3 %}<div class="more">+{{ info.chips|length - 3 }} more</div>{% endif %}
+        {% endif %}
+      </a>
+    {% endfor %}{% endfor %}
+  </div>
+
+  <!-- Details of the selected day -->
+  <div class="panel mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="fw-bold mb-0">{{ sel|nicedate }}</h5>
+      <div>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('schedule_new') }}">Add session</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('task_new') }}">Add deadline</a>
+      </div>
+    </div>
+
+    {% if not (detail.tasks or detail.plans or detail.sessions) %}
+      <p class="text-muted mb-0">Nothing on this day.</p>
+    {% endif %}
+
+    {% if detail.tasks %}
+      <h6 class="fw-bold">Due</h6>
+      {% for t in detail.tasks %}
+        <div class="py-1">
+          {% if t.kind == 'exam' %}<span class="badge text-bg-danger me-1">Exam</span>{% endif %}
+          <span class="dot" style="background: {{ t.color }}"></span>
+          <span class="{{ 'text-decoration-line-through text-muted' if t.status == 'done' }}">{{ t.title }}</span>
+          <span class="text-muted small">· {{ t.subject }} · <a href="{{ url_for('task_edit', i=t.id) }}">edit</a></span>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if detail.plans %}
+      <h6 class="fw-bold mt-3">Planned study</h6>
+      {% for c in detail.plans %}
+        <div class="py-1">
+          <span class="text-muted">{{ c.start_time }} – {{ c.end_time }}</span>
+          <span class="dot ms-2" style="background: {{ c.color }}"></span>{{ c.subject }}
+          {% if c.series_id %}🔁{% endif %}
+          {% if c.description %}<span class="text-muted small">· {{ c.description }}</span>{% endif %}
+          <a class="small ms-2" href="{{ url_for('schedule_edit', i=c.id) }}">edit</a>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if detail.sessions %}
+      <h6 class="fw-bold mt-3">Studied</h6>
+      {% for x in detail.sessions %}
+        <div class="py-1">
+          <span class="dot" style="background: {{ x.color }}"></span>{{ x.subject }} · <strong>{{ x.duration_sec|hm }}</strong>
+          {% if x.notes %}<div class="small text-muted ms-3">📝 {{ x.notes }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
